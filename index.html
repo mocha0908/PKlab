@@ -1792,10 +1792,13 @@
 
     /* ===== 追加：タッチ操作の端末ではボタンを大きく ===== */
     @media (pointer: coarse) {
-      .qty-ctrl { grid-template-columns: 34px 54px 34px; }
-      .qty-btn { width: 34px; height: 34px; font-size: 1.1rem; }
-      .qty-num { width: 54px; height: 34px; font-size: .82rem; }
-      .case-delete { width: 32px; height: 32px; }
+      .qty-ctrl { grid-template-columns: 44px 60px 44px; }
+      .qty-btn { width: 44px; height: 44px; font-size: 1.25rem; }
+      .qty-num { width: 60px; height: 44px; font-size: .95rem; }
+      .case-delete { width: 40px; height: 40px; }
+      .filter-btn { min-height: 42px; padding-left: 14px; padding-right: 14px; }
+      .icon-btn { width: 44px; height: 44px; }
+      .control-input { min-height: 44px; }
     }
     @media (max-width: 760px) {
       .header-actions { gap: 6px; }
@@ -2927,9 +2930,20 @@
       localStorage.setItem(CUSTOM_PRODUCTS_KEY, JSON.stringify(customProducts));
     }
 
+    // 並び順：買取表と同じ（AR→SAR→SR→CSR→CHR→MA→RRR→RR→その他→保証）、同じレアリティ内はカード名順
+    const RARITY_ORDER = ["AR", "SAR", "SR", "CSR", "CHR", "MA", "RRR", "RR", "UR", "MUR", "P"];
+    function rarityRank(rarity) {
+      if (rarity === "保証") return RARITY_ORDER.length + 2;
+      const index = RARITY_ORDER.indexOf(rarity);
+      return index < 0 ? RARITY_ORDER.length + 1 : index;
+    }
+    function compareByRarityThenName(a, b) {
+      return (rarityRank(a.rarity) - rarityRank(b.rarity)) || String(a.name || "").localeCompare(String(b.name || ""), "ja");
+    }
+
     function rebuildCards() {
       const customCards = customProducts.map(item => ({ ...item, _custom: true, _customId: item.id }));
-      cards = [...customCards, ...masterCards].map((card, index) => ({ ...card, _index: index }));
+      cards = [...customCards, ...[...masterCards].sort(compareByRarityThenName)].map((card, index) => ({ ...card, _index: index }));
     }
 
     function loadPreferences() {
@@ -3066,7 +3080,7 @@
 
     function createRarityFilters() {
       const area = document.getElementById("rarity-filters");
-      const rarities = ["ALL", ...new Set(cards.map(card => card.rarity).filter(rarity => rarity && rarity !== "レアリティ"))];
+      const rarities = ["ALL", ...[...new Set(cards.map(card => card.rarity).filter(rarity => rarity && rarity !== "レアリティ"))].sort((a, b) => rarityRank(a) - rarityRank(b))];
       if (!rarities.includes(currentRarity)) currentRarity = "ALL";
       area.innerHTML = "";
       rarities.forEach(rarity => {
@@ -5200,8 +5214,8 @@
     function initFilterPanel() {
       const panel = document.getElementById("filter-panel");
       if (!panel) return;
-      // 広い画面では最初から開き、スマホでは閉じておく
-      panel.open = window.matchMedia("(min-width: 761px)").matches;
+      // 普段は閉じておき、必要なときだけ開く（絞り込み中は右側の要約に出ます）
+      panel.open = false;
       updateFilterSummary();
     }
 
