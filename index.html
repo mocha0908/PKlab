@@ -2613,6 +2613,7 @@
 
     const GAS_URL = "https://script.google.com/macros/s/AKfycby5xWYc8T8kjh1-f7flDw5djwL3kGpBM1n-jiObp-BgifTNwFYXYv_-wZWRmzAGZHwMzQ/exec";
     const DATA_JSON_URL = "https://raw.githubusercontent.com/mocha0908/PKlabo/main/pk_data.json";
+    const DATA_POS_EXTRA_URL = "https://raw.githubusercontent.com/mocha0908/PKlabo/main/pk_pos_extra.json";
     const STORAGE_KEY = "pk_pos_v30";
     const ACTIVE_CASE_KEY = "pk_pos_active_id";
     const VIEW_MODE_KEY = "pk_pos_view_mode";
@@ -2970,8 +2971,15 @@
 
       try {
         const payload = await fetchJson(DATA_JSON_URL, {}, 20000);
-        const rawCards = Array.isArray(payload) ? payload : (payload.cards || payload.data || []);
+        let rawCards = Array.isArray(payload) ? payload : (payload.cards || payload.data || []);
         if (!Array.isArray(rawCards)) throw new Error("商品データの形式が正しくありません");
+        // スタッフ用POS専用商品（保証・まとめ買取など）。失敗しても通常商品の表示には影響しない
+        try {
+          const extra = await fetchJson(DATA_POS_EXTRA_URL, {}, 10000);
+          if (Array.isArray(extra)) rawCards = rawCards.concat(extra);
+        } catch (extraError) {
+          console.warn("POS専用商品を読み込めませんでした。", extraError);
+        }
 
         masterCards = rawCards
           .filter(card => card && card.name)
