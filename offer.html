@@ -691,7 +691,7 @@
             <div class="line-main">
               <div class="line-name" title="${escapeHtml(line.n)}">${escapeHtml(line.n)}</div>
               <div class="line-meta">
-                <span class="pk-rank" data-rank="${escapeHtml(line.t)}" aria-label="ランク${escapeHtml(line.t)}">${escapeHtml(line.t)}</span>
+                <span class="pk-rank" data-rank="${escapeHtml(String(line.t).replace("(通常)", ""))}" aria-label="ランク${escapeHtml(line.t)}">${escapeHtml(line.t)}</span>
                 <span>${formatYen(line.p)}${line.q > 1 ? ` × ${line.q}枚` : ""}</span>
                 ${status ? `<span class="line-status">${status}</span>` : ""}
               </div>
