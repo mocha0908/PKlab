@@ -192,6 +192,7 @@
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14);
 }
 .pk-rank[data-rank="A"] { background: var(--pk-rank-a); color: var(--pk-rank-a-ink); }
+.pk-rank[data-rank="A-"] { background: #f1dc92; color: var(--pk-rank-a-ink); }
 .pk-rank[data-rank="B"] { background: var(--pk-rank-b); color: var(--pk-rank-b-ink); }
 .pk-rank[data-rank="C"] { background: var(--pk-rank-c); color: var(--pk-rank-c-ink); }
 .pk-rank[data-rank="D"] { background: var(--pk-rank-d); color: var(--pk-rank-d-ink); }
