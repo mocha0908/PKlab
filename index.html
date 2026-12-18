@@ -878,7 +878,7 @@
     .product-card.has-value .selected-mark { display: inline-flex; }
     .product-image-wrap {
       position: relative;
-      height: 150px;
+      height: 210px;
       display: grid;
       place-items: center;
       overflow: hidden;
@@ -893,10 +893,12 @@
       background-size: 12px 12px;
     }
     .product-image {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: contain;
-      padding: 8px;
+      padding: 6px;
     }
     .image-fallback {
       display: none;
@@ -996,12 +998,12 @@
     .card-grid.list-view { grid-template-columns: 1fr; }
     .list-view .product-card {
       display: grid;
-      grid-template-columns: 118px minmax(0, 1fr);
-      min-height: 132px;
+      grid-template-columns: 124px minmax(0, 1fr);
+      min-height: 172px;
     }
     .list-view .product-image-wrap {
       height: 100%;
-      min-height: 132px;
+      min-height: 172px;
       border-right: 1px solid var(--line-soft);
       border-bottom: 0;
     }
@@ -1498,8 +1500,8 @@
       .qty-ctrl { grid-template-columns: 25px 48px 25px; }
       .qty-btn { width: 25px; height: 28px; }
       .qty-num { width: 48px; height: 28px; }
-      .list-view .product-card { grid-template-columns: 86px minmax(0, 1fr); min-height: 136px; }
-      .list-view .product-image-wrap { min-height: 136px; }
+      .list-view .product-card { grid-template-columns: 104px minmax(0, 1fr); min-height: 150px; }
+      .list-view .product-image-wrap { min-height: 150px; }
       .list-view .product-body { display: block; padding: 8px 9px; }
       .list-view .product-name { margin-bottom: 4px; -webkit-line-clamp: 2; }
       .list-view .rank-table tbody { grid-template-columns: 1fr; gap: 1px; }
@@ -1532,8 +1534,8 @@
       .filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       #rarity-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .card-grid:not(.list-view) { grid-template-columns: 1fr; }
-      .card-grid:not(.list-view) .product-card { display: grid; grid-template-columns: 105px minmax(0, 1fr); }
-      .card-grid:not(.list-view) .product-image-wrap { height: 100%; min-height: 180px; border-right: 1px solid var(--line-soft); border-bottom: 0; }
+      .card-grid:not(.list-view) .product-card { display: grid; grid-template-columns: 120px minmax(0, 1fr); }
+      .card-grid:not(.list-view) .product-image-wrap { height: 100%; min-height: 200px; border-right: 1px solid var(--line-soft); border-bottom: 0; }
     }
 
 
