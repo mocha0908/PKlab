@@ -1691,6 +1691,74 @@
     .rank-table tr.has-qty td:first-child { border-radius: 7px 0 0 7px; padding-left: 5px; }
     .rank-table tr.has-qty td:last-child { border-radius: 0 7px 7px 0; }
     .rank-price.is-deduction { color: var(--success); }
+    /* 卸で強化中のカード：卸価格と通常価格を並べ、それぞれ枚数を選ぶ */
+    .wholesale-info {
+      margin-top: 6px;
+      padding: 7px 9px;
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--main);
+      border-radius: 8px;
+      background: var(--main-soft);
+      font-size: .72rem;
+      line-height: 1.55;
+    }
+    .wholesale-info b { font-variant-numeric: tabular-nums; }
+    .wholesale-info .w-limit { color: var(--ink); font-weight: 700; }
+    .wholesale-info .w-pending { color: var(--muted); }
+    .wholesale-info .w-over { color: #b3261e; font-weight: 700; }
+    .wholesale-info .w-move {
+      margin-top: 4px;
+      padding: 4px 9px;
+      border: 1px solid #b3261e;
+      border-radius: 6px;
+      background: #fff;
+      color: #b3261e;
+      font-size: .7rem;
+      font-weight: 700;
+    }
+    .dual-table { table-layout: fixed; }
+    .dual-table th {
+      padding: 0 0 1px;
+      color: var(--muted);
+      font-size: .66rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .dual-table th.dual-th-n { color: var(--price); }
+    .dual-table .rank-label { width: 30px; }
+    .dual-cell-in { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .dual-table .qty-ctrl { grid-template-columns: 24px 38px 24px; }
+    .dual-table .qty-btn { width: 24px; }
+    .dual-table .qty-num { width: 38px; }
+    .card-grid:not(.list-view) .product-card.is-dual {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+    }
+    .card-grid:not(.list-view) .product-card.is-dual .product-image-wrap {
+      height: 100%;
+      min-height: 280px;
+      border-right: 1px solid var(--line-soft);
+      border-bottom: 0;
+    }
+    .list-view .product-card.is-dual { min-height: 300px; }
+    .list-view .product-card.is-dual .product-image-wrap { min-height: 300px; }
+    .list-view .is-dual .product-body { grid-template-columns: minmax(200px, 280px) minmax(360px, 560px); align-items: start; }
+    .list-view .is-dual .rank-table.dual-table { grid-column: 2; grid-row: 1 / span 3; }
+    .list-view .dual-table tbody { display: block; }
+    @media (pointer: coarse) {
+      .dual-cell-in { flex-direction: column; gap: 2px; }
+      .dual-table .qty-ctrl { grid-template-columns: 40px 48px 40px; }
+      .dual-table .qty-btn { width: 40px; height: 40px; }
+      .dual-table .qty-num { width: 48px; height: 40px; }
+      .wholesale-info .w-move { min-height: 38px; }
+    }
+    @media (max-width: 700px) {
+      .card-grid:not(.list-view) .product-card.is-dual { display: block; grid-column: auto; }
+      .card-grid:not(.list-view) .product-card.is-dual .product-image-wrap { height: 170px; min-height: 0; border-right: 0; border-bottom: 1px solid var(--line-soft); }
+      .list-view .product-card.is-dual { grid-template-columns: 96px minmax(0, 1fr); }
+      .list-view .is-dual .product-body { display: block; }
+    }
     .card-subtotal {
       display: flex;
       align-items: baseline;
@@ -2784,6 +2852,12 @@
           openProductModal(editButton.dataset.customEdit);
           return;
         }
+        const moveButton = event.target.closest("[data-move-excess]");
+        if (moveButton) {
+          const moveCard = cards[Number(moveButton.dataset.moveExcess)];
+          if (moveCard) moveExcessToNormal(moveCard);
+          return;
+        }
         const button = event.target.closest("[data-qty-action]");
         if (!button) return;
         const cardIndex = Number(button.dataset.cardIndex);
@@ -3008,6 +3082,7 @@
             rarity: String(card.rarity || ""),
             image: String(card.image || ""),
             priceA: toNonNegativeNumber(card.priceA),
+            priceAm: card.priceAm == null ? null : toNonNegativeNumber(card.priceAm),
             priceB: toNonNegativeNumber(card.priceB),
             priceC: toNonNegativeNumber(card.priceC),
             priceD: toNonNegativeNumber(card.priceD)
@@ -3127,6 +3202,7 @@
         return;
       }
       loading.style.display = "none";
+      wholesalePendingMap = buildWholesalePendingMap();
 
       if (cardsLoadError) {
         container.innerHTML = statePanel(
@@ -3231,39 +3307,161 @@
       return String(value || "").replace(/[ぁ-ゖ]/g, char => String.fromCharCode(char.charCodeAt(0) + 0x60));
     }
 
+    // ===== 卸の枚数管理・状態A-・通常価格 =====
+    // 品目の種類(t)：「A」「A-」「B」「C」「D」＝そのカードの表示価格（卸で強化中なら卸価格）／「A(通常)」など＝通常の掛け率の価格
+    const NORMAL_SUFFIX = "(通常)";
+    let wholesalePendingMap = {};
+
+    function splitRankType(type) {
+      const text = String(type || "");
+      const isNormal = text.endsWith(NORMAL_SUFFIX);
+      return { isNormal, base: isNormal ? text.slice(0, -NORMAL_SUFFIX.length) : text };
+    }
+
+    function rankBaseOf(type) {
+      return splitRankType(type).base;
+    }
+
+    function priceForType(card, type) {
+      const { isNormal, base } = splitRankType(type);
+      const field = base === "A-" ? "Am" : base;
+      const raw = isNormal ? (card.normal ? card.normal[field] : null) : card[`price${field}`];
+      if (raw === null || raw === undefined) return null;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : null;
+    }
+
+    // お客様に提示済みで、まだ確定していない査定（回答待ち・回答済み）の、状態A / A- の枚数をカード名ごとに数える
+    function buildWholesalePendingMap() {
+      const map = {};
+      Object.entries(cases || {}).forEach(([id, item]) => {
+        if (!item || id === activeCaseId) return;
+        const status = item.offer && item.offer.status;
+        if (!["回答待ち", "回答済み"].includes(status)) return;
+        Object.values(item.data || {}).forEach(line => {
+          const quantity = Number(line && line.q) || 0;
+          if (quantity <= 0 || !line.n) return;
+          if (line.t !== "A" && line.t !== "A-") return;
+          const entry = map[line.n] || (map[line.n] = { A: 0, "A-": 0 });
+          entry[line.t] += quantity;
+        });
+      });
+      return map;
+    }
+
+    function wholesaleState(card) {
+      const unlimited = card.wmax === null || card.wmax === undefined;
+      const pending = wholesalePendingMap[card.name] || { A: 0, "A-": 0 };
+      const pendingTotal = pending.A + pending["A-"];
+      const remaining = unlimited ? null : Math.max(0, Number(card.wmax) - pendingTotal);
+      const used = ["A", "A-", "B", "C", "D"].reduce((sum, rank) => sum + (Number(inputs[`${card.name}-${rank}`]?.q) || 0), 0);
+      const over = unlimited ? 0 : Math.max(0, used - remaining);
+      return { unlimited, pending, pendingTotal, remaining, used, over, max: unlimited ? null : Number(card.wmax) };
+    }
+
+    function qtyControlHtml(card, type, price, quantity) {
+      const rankLabel = `${card.name} ランク${type}`;
+      return `
+        <div class="qty-ctrl ${quantity > 0 ? "has-value" : ""}">
+          <button class="qty-btn" type="button" data-qty-action="decrease" data-card-index="${card._index}" data-rank="${escapeHtml(type)}" data-price="${price}" aria-label="${escapeHtml(rankLabel)}を1枚減らす">−</button>
+          <input class="qty-num" type="number" min="0" max="99999" inputmode="numeric" value="${quantity || ""}" placeholder="0" data-card-qty data-card-index="${card._index}" data-rank="${escapeHtml(type)}" data-price="${price}" aria-label="${escapeHtml(rankLabel)}の枚数">
+          <button class="qty-btn" type="button" data-qty-action="increase" data-card-index="${card._index}" data-rank="${escapeHtml(type)}" data-price="${price}" aria-label="${escapeHtml(rankLabel)}を1枚増やす">＋</button>
+        </div>`;
+    }
+
+    function wholesaleInfoHtml(card, state) {
+      const limitText = state.unlimited
+        ? "卸 無制限"
+        : `卸 ${state.max}枚まで${state.pendingTotal ? `（確定待ちを引くと残り${state.remaining}枚）` : ""}`;
+      const pendingText = `確定待ち　A ${state.pending.A}枚 ／ A- ${state.pending["A-"]}枚`;
+      return `
+        <div class="wholesale-info">
+          <div class="w-limit">${limitText}<span style="font-weight:400">　超えた分は通常価格</span></div>
+          <div class="w-pending">${pendingText}</div>
+          ${state.over > 0 ? `
+            <div class="w-over">卸が${state.over}枚多いです（卸 ${state.used}枚）</div>
+            <button class="w-move" type="button" data-move-excess="${card._index}">超えた${state.over}枚を通常価格にする</button>` : ""}
+        </div>`;
+    }
+
+    function moveExcessToNormal(card) {
+      if (isViewingLog) return;
+      const state = wholesaleState(card);
+      let excess = state.over;
+      if (excess <= 0) return;
+      pushUndo("卸の超過分を通常価格へ");
+      ["D", "C", "B", "A-", "A"].forEach(rank => {
+        if (excess <= 0) return;
+        const wholesaleKey = `${card.name}-${rank}`;
+        const line = inputs[wholesaleKey];
+        const quantity = Number(line?.q) || 0;
+        if (quantity <= 0) return;
+        const moved = Math.min(quantity, excess);
+        excess -= moved;
+        if (quantity - moved <= 0) delete inputs[wholesaleKey]; else line.q = quantity - moved;
+        const type = rank + NORMAL_SUFFIX;
+        const normalKey = `${card.name}-${type}`;
+        const price = priceForType(card, type) || 0;
+        const previous = inputs[normalKey];
+        inputs[normalKey] = { n: card.name, t: type, p: previous ? Number(previous.p) || 0 : price, q: Math.min((Number(previous?.q) || 0) + moved, MAX_QUANTITY), memo: previous?.memo || "" };
+      });
+      afterQuantityChange();
+    }
+
     function renderCard(card) {
       let cardQuantity = 0;
       let cardSubtotal = 0;
       const isDeduction = Boolean(card.isDeduction) || ["A", "B", "C", "D"].some(rank => Number(card[`price${rank}`]) < 0);
       const imageUrl = safeImageUrl(card.image);
-      const rows = ["A", "B", "C", "D"].map(rank => {
-        const key = `${card.name}-${rank}`;
+      const isDual = Boolean(card.wholesale && card.normal);
+      const ranks = ["A", "A-", "B", "C", "D"].filter(rank => rank !== "A-" || (card.priceAm !== null && card.priceAm !== undefined));
+      const lineData = type => {
+        const key = `${card.name}-${type}`;
         const quantity = Number(inputs[key]?.q) || 0;
-        const price = Number(card[`price${rank}`]) || 0;
+        const price = priceForType(card, type) || 0;
         const selectedPrice = Number(inputs[key]?.p) || 0;
-        const hasPriceChange = quantity > 0 && selectedPrice !== price;
         cardQuantity += quantity;
         cardSubtotal += quantity * (quantity > 0 ? selectedPrice : 0);
-        return `
-          <tr class="${quantity > 0 ? "has-qty" : ""}">
-            <td class="rank-label"><span class="pk-rank" data-rank="${rank}">${rank}</span></td>
-            <td class="rank-price ${price < 0 ? "is-deduction" : ""}">
-              ${formatYen(price)}
-              ${hasPriceChange ? `<span class="rank-price-change">選択時 ${formatYen(selectedPrice)}</span>` : ""}
-            </td>
-            <td class="rank-control-cell">
-              <div class="qty-ctrl ${quantity > 0 ? "has-value" : ""}">
-                <button class="qty-btn" type="button" data-qty-action="decrease" data-card-index="${card._index}" data-rank="${rank}" data-price="${price}" aria-label="${escapeHtml(card.name)} ランク${rank}を1枚減らす">−</button>
-                <input class="qty-num" type="number" min="0" max="99999" inputmode="numeric" value="${quantity || ""}" placeholder="0" data-card-qty data-card-index="${card._index}" data-rank="${rank}" data-price="${price}" aria-label="${escapeHtml(card.name)} ランク${rank}の枚数">
-                <button class="qty-btn" type="button" data-qty-action="increase" data-card-index="${card._index}" data-rank="${rank}" data-price="${price}" aria-label="${escapeHtml(card.name)} ランク${rank}を1枚増やす">＋</button>
+        return { quantity, price, selectedPrice, hasPriceChange: quantity > 0 && selectedPrice !== price };
+      };
+      let rows;
+      if (isDual) {
+        rows = ranks.map(rank => {
+          const w = lineData(rank);
+          const n = lineData(rank + NORMAL_SUFFIX);
+          const cell = (type, data, extraClass) => `
+            <td class="dual-cell">
+              <div class="dual-cell-in">
+                <span class="rank-price ${extraClass}">${formatYen(data.price)}${data.hasPriceChange ? `<span class="rank-price-change">選択時 ${formatYen(data.selectedPrice)}</span>` : ""}</span>
+                ${qtyControlHtml(card, type, data.price, data.quantity)}
               </div>
+            </td>`;
+          return `
+            <tr class="${w.quantity > 0 || n.quantity > 0 ? "has-qty" : ""}">
+              <td class="rank-label"><span class="pk-rank" data-rank="${rank}">${rank}</span></td>
+              ${cell(rank, w, "")}
+              ${cell(rank + NORMAL_SUFFIX, n, "")}
+            </tr>`;
+        }).join("");
+        rows = `<tr class="dual-head"><th></th><th>卸価格</th><th class="dual-th-n">通常価格</th></tr>` + rows;
+      } else {
+        rows = ranks.map(rank => {
+          const d = lineData(rank);
+          return `
+          <tr class="${d.quantity > 0 ? "has-qty" : ""}">
+            <td class="rank-label"><span class="pk-rank" data-rank="${rank}">${rank}</span></td>
+            <td class="rank-price ${d.price < 0 ? "is-deduction" : ""}">
+              ${formatYen(d.price)}
+              ${d.hasPriceChange ? `<span class="rank-price-change">選択時 ${formatYen(d.selectedPrice)}</span>` : ""}
             </td>
+            <td class="rank-control-cell">${qtyControlHtml(card, rank, d.price, d.quantity)}</td>
           </tr>`;
-      }).join("");
+        }).join("");
+      }
       const hasValue = cardQuantity > 0;
 
       return `
-        <article class="product-card ${hasValue ? "has-value" : ""} ${isDeduction ? "is-deduction" : ""}">
+        <article class="product-card ${hasValue ? "has-value" : ""} ${isDeduction ? "is-deduction" : ""} ${isDual ? "is-dual" : ""}">
           ${card._custom ? `<button class="custom-product-edit" type="button" data-custom-edit="${escapeHtml(card._customId)}"><i class="bi bi-pencil-square me-1"></i>編集</button>` : ""}
           <span class="selected-mark"><i class="bi bi-check-lg" aria-hidden="true"></i>${cardQuantity}枚</span>
           <div class="product-image-wrap ${imageUrl ? "" : "image-error"}">
@@ -3273,7 +3471,8 @@
           <div class="product-body">
             ${card._custom ? `<div class="custom-product-badge"><i class="bi ${isDeduction ? "bi-dash-circle" : "bi-device-ssd"}"></i>${isDeduction ? "控除項目" : "この端末で作成"}</div>` : ""}
             <div class="product-name" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</div>
-            <table class="rank-table" aria-label="${escapeHtml(card.name)}のランク別価格"><tbody>${rows}</tbody></table>
+            ${isDual ? wholesaleInfoHtml(card, wholesaleState(card)) : ""}
+            <table class="rank-table ${isDual ? "dual-table" : ""}" aria-label="${escapeHtml(card.name)}のランク別価格"><tbody>${rows}</tbody></table>
             ${hasValue ? `<div class="card-subtotal"><span>小計</span><strong>${formatYen(cardSubtotal)}</strong></div>` : ""}
           </div>
         </article>`;
@@ -3510,8 +3709,7 @@
     function getLatestPriceForItem(item) {
       const card = cards.find(candidate => candidate.name === item.n);
       if (!card) return null;
-      const price = Number(card[`price${item.t}`]);
-      return Number.isFinite(price) ? price : null;
+      return priceForType(card, item.t);
     }
 
     function getPriceChanges() {
@@ -3595,7 +3793,7 @@
             <div class="drawer-item-head">
               <div>
                 <div class="drawer-item-name">${escapeHtml(item.n)}</div>
-                <div class="drawer-rank">${Number(item.p) < 0 ? "差し引き" : `<span class="pk-rank" data-rank="${escapeHtml(item.t)}">${escapeHtml(item.t)}</span>`}</div>
+                <div class="drawer-rank">${Number(item.p) < 0 ? "差し引き" : `<span class="pk-rank" data-rank="${escapeHtml(rankBaseOf(item.t))}">${escapeHtml(item.t)}</span>`}</div>
                 <div class="drawer-item-price">${formatYen(item.p)} × ${Number(item.q)}${Number(item.p) < 0 ? "" : "枚"}</div>
               </div>
               <button class="drawer-delete" type="button" data-drawer-action="delete" data-key="${encodedKey}" aria-label="${escapeHtml(item.n)}を削除">
@@ -3653,7 +3851,7 @@
           return `
             <tr>
               <td class="print-compress-text">
-                <b>${escapeHtml(item.n)}</b><br>${Number(item.p) < 0 ? `<small>差し引き</small>` : `<span class="pk-rank receipt-rank" data-rank="${escapeHtml(item.t)}">${escapeHtml(item.t)}</span>`}
+                <b>${escapeHtml(item.n)}</b><br>${Number(item.p) < 0 ? `<small>差し引き</small>` : `<span class="pk-rank receipt-rank" data-rank="${escapeHtml(rankBaseOf(item.t))}">${escapeHtml(item.t)}</span>`}
                 ${item.memo ? `<span class="receipt-item-memo no-print">内部メモ：${escapeHtml(item.memo)}</span>` : ""}
               </td>
               <td style="text-align:center;">${formatYen(item.p)}</td>
@@ -4958,7 +5156,7 @@
         const subtotal = line.p * line.acceptQty;
         return `
           <tr class="${deduction ? "is-deduction" : line.acceptQty === 0 ? "is-returned" : ""}">
-            <td class="print-compress-text"><b>${escapeHtml(line.n)}</b><br>${deduction ? "<small>差し引き（変更不可）</small>" : `<span class="pk-rank receipt-rank" data-rank="${escapeHtml(line.t)}">${escapeHtml(line.t)}</span>`}</td>
+            <td class="print-compress-text"><b>${escapeHtml(line.n)}</b><br>${deduction ? "<small>差し引き（変更不可）</small>" : `<span class="pk-rank receipt-rank" data-rank="${escapeHtml(rankBaseOf(line.t))}">${escapeHtml(line.t)}</span>`}</td>
             <td style="text-align:center;">${formatYen(line.p)}</td>
             <td class="num">${deduction ? "—" : line.q}</td>
             <td class="num accept">${deduction ? (line.acceptQty ? "適用" : "なし") : line.acceptQty}</td>
