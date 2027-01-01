@@ -1059,6 +1059,24 @@
 :root:not([data-theme="dark"]) .control:focus-visible,:root:not([data-theme="dark"]) .btn:focus-visible{outline:2px solid #2865a2;outline-offset:2px}
 @media(max-width:560px){.header-inner{padding:18px 0 16px}.header-title{font-size:22px}.control{min-block-size:48px;font-size:16px}.btn{min-block-size:44px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* BUYBACK COUNTER v2 — intake: less repetition, accessible errors. Page-scoped only. */
+.pkx-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.section-index{display:none}
+.progress-card{padding-block:12px}
+.panel-head{margin-bottom:16px}
+.field-hint{min-height:0;font-size:12px;line-height:1.5}
+.field-hint.is-error,.pkx-error{color:var(--danger);font-size:12px;font-weight:700}
+.pkx-error{margin:4px 0 0}
+.pkx-error::before{content:"！";margin-right:2px}
+.control[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
+.choice-card,.agreement{min-block-size:44px}
+.terms-box:focus-visible,.choice-card:focus-within,.agreement:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.page{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.control,.btn,.choice-card,.agreement{transition:border-color .14s ease,box-shadow .14s ease,background-color .14s ease}
+.step-panel:not([hidden]){animation:pkx-in .16s ease-out}
+@keyframes pkx-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.step-panel:not([hidden]){animation:none}.control,.btn,.choice-card,.agreement,.step-number{transition:none}}
 </style>
 </head>
 <body>
@@ -1078,7 +1096,6 @@
       </p>
       <div class="header-meta" aria-label="フォーム情報">
         <span class="meta-chip"><span class="meta-dot" aria-hidden="true"></span>入力目安 3〜5分</span>
-        <span class="meta-chip">スマートフォン対応</span>
         <span class="meta-chip">リピーター照合対応</span>
       </div>
     </div>
@@ -1116,8 +1133,7 @@
         <section class="panel step-panel" data-step-panel="1" aria-labelledby="step1Title">
           <div class="panel-head">
             <div>
-              <p class="eyebrow">ステップ 1／3</p>
-              <h2 id="step1Title" class="panel-title" tabindex="-1">ご本人情報</h2>
+              <h2 id="step1Title" class="panel-title" tabindex="-1"><span class="pkx-sr">ステップ1／3：</span>ご本人情報</h2>
               <p class="panel-description">査定のご連絡と本人確認に必要な情報です。</p>
             </div>
             <p class="required-note"><span>＊</span> 必須項目</p>
@@ -1154,7 +1170,7 @@
                   maxlength="14"
                   required
                 >
-                <p id="telHint" class="field-hint">0から始まる番号を、ハイフンあり・なしどちらでも入力できます。</p>
+                <p id="telHint" class="field-hint">ハイフンあり・なしどちらでも可</p>
               </div>
             </div>
 
@@ -1188,7 +1204,7 @@
                   maxlength="80"
                   required
                 >
-                <p id="kanaHint" class="field-hint">全角カタカナでご入力ください。</p>
+                <p id="kanaHint" class="field-hint">全角カタカナ</p>
               </div>
               <div class="field">
                 <label class="field-label" for="birthday">生年月日 <span class="required-badge">＊</span></label>
@@ -1199,7 +1215,7 @@
                   autocomplete="bday"
                   required
                 >
-                <p id="birthdayHint" class="field-hint">西暦で選択してください。</p>
+                <p id="birthdayHint" class="field-hint">西暦で選択</p>
               </div>
               <div id="guardianField" class="field is-wide" hidden>
                 <label class="choice-card guardian-card" for="guardianConsent">
@@ -1226,7 +1242,7 @@
                   autocomplete="postal-code"
                   maxlength="8"
                 >
-                <p id="zipHint" class="field-hint">7桁入力すると住所が自動入力されます。</p>
+                <p id="zipHint" class="field-hint">7桁で住所を自動入力</p>
               </div>
               <div class="field">
                 <label class="field-label" for="addressText">現住所 <span class="required-badge">＊</span></label>
@@ -1288,11 +1304,9 @@
         <section class="panel step-panel" data-step-panel="2" aria-labelledby="step2Title" hidden>
           <div class="panel-head">
             <div>
-              <p class="eyebrow">ステップ 2／3</p>
-              <h2 id="step2Title" class="panel-title" tabindex="-1">振込先・査定条件</h2>
+              <h2 id="step2Title" class="panel-title" tabindex="-1"><span class="pkx-sr">ステップ2／3：</span>振込先・査定条件</h2>
               <p class="panel-description">買取成立後の振込先と、査定条件をご指定ください。</p>
             </div>
-            <p class="required-note"><span>＊</span> 必須項目</p>
           </div>
 
           <section class="section" aria-labelledby="bankHeading">
@@ -1344,7 +1358,7 @@
                   maxlength="8"
                   required
                 >
-                <p id="bankNumHint" class="field-hint">数字のみでご入力ください。</p>
+                <p id="bankNumHint" class="field-hint">数字のみ</p>
               </div>
               <div class="field is-wide">
                 <label class="field-label" for="bankHolder">口座名義（カナ） <span class="required-badge">＊</span></label>
@@ -1357,7 +1371,7 @@
                   maxlength="80"
                   required
                 >
-                <p id="bankHolderHint" class="field-hint">申込者ご本人名義を全角カタカナでご入力ください。</p>
+                <p id="bankHolderHint" class="field-hint">ご本人名義・全角カタカナ</p>
               </div>
             </div>
           </section>
@@ -1394,8 +1408,7 @@
         <section class="panel step-panel" data-step-panel="3" aria-labelledby="step3Title" hidden>
           <div class="panel-head">
             <div>
-              <p class="eyebrow">ステップ 3／3</p>
-              <h2 id="step3Title" class="panel-title" tabindex="-1">内容確認・利用規約</h2>
+              <h2 id="step3Title" class="panel-title" tabindex="-1"><span class="pkx-sr">ステップ3／3：</span>内容確認・利用規約</h2>
               <p class="panel-description">入力内容と規約をご確認のうえ、お申込みください。</p>
             </div>
           </div>
@@ -1607,6 +1620,15 @@
         });
       });
 
+      linkFieldHints();
+      document.querySelectorAll("input, select").forEach((field) => {
+        const refresh = () => {
+          if (field.hasAttribute("aria-invalid") && field.checkValidity()) clearFieldError(field);
+        };
+        field.addEventListener("input", refresh);
+        field.addEventListener("change", refresh);
+      });
+
       window.addEventListener("offline", () => {
         showGlobalStatus("インターネット接続が切れています。接続後にもう一度お試しください。", "error");
       });
@@ -1670,18 +1692,78 @@
 
       const panel = document.querySelector(`[data-step-panel="${step}"]`);
       panel.querySelectorAll(".control").forEach((field) => field.classList.add("was-validated"));
-      const invalid = [...panel.querySelectorAll("input, select")]
-        .find((field) => !field.checkValidity());
+      panel.querySelectorAll("[aria-invalid]").forEach(clearFieldError);
+      const invalidFields = [...panel.querySelectorAll("input, select")]
+        .filter((field) => !field.checkValidity());
+      const invalid = invalidFields[0];
 
       if (invalid) {
+        invalidFields.forEach(showFieldError);
         invalid.reportValidity();
         invalid.focus({ preventScroll: true });
         invalid.scrollIntoView({ behavior: "smooth", block: "center" });
-        showGlobalStatus("未入力または入力形式に誤りがある項目をご確認ください。", "error");
+        showGlobalStatus(
+          `未入力または入力形式に誤りがある項目をご確認ください。（${invalidFields.length}件）`,
+          "error"
+        );
         return false;
       }
 
       return true;
+    }
+
+    // ===== 入力エラーの表示（aria-invalid + 項目ごとのエラー文） =====
+    function fieldLabelText(field) {
+      const label = document.querySelector(`label[for="${field.id}"]`);
+      if (!label) return "この項目";
+      const copy = label.cloneNode(true);
+      copy.querySelectorAll(".required-badge, .optional-badge").forEach((node) => node.remove());
+      return copy.textContent.replace(/\s+/g, " ").trim() || "この項目";
+    }
+
+    function clearFieldError(field) {
+      field.removeAttribute("aria-invalid");
+      const error = byId(`${field.id}Error`);
+      if (!error) return;
+      const rest = (field.getAttribute("aria-describedby") || "")
+        .split(/\s+/)
+        .filter((token) => token && token !== error.id)
+        .join(" ");
+      if (rest) field.setAttribute("aria-describedby", rest);
+      else field.removeAttribute("aria-describedby");
+      error.remove();
+    }
+
+    function showFieldError(field) {
+      if (!field.id) return;
+      clearFieldError(field);
+      const v = field.validity;
+      let message = field.validationMessage;
+      if (!v.customError && v.valueMissing) {
+        message = field.type === "checkbox"
+          ? "チェックして確認してください。"
+          : `${fieldLabelText(field)}を${field.tagName === "SELECT" ? "選択" : "入力"}してください。`;
+      }
+      const error = document.createElement("p");
+      error.id = `${field.id}Error`;
+      error.className = "field-hint is-error pkx-error";
+      error.textContent = message;
+      (field.closest(".field") || field.parentElement).appendChild(error);
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute(
+        "aria-describedby",
+        [field.getAttribute("aria-describedby"), error.id].filter(Boolean).join(" ")
+      );
+    }
+
+    function linkFieldHints() {
+      document.querySelectorAll(".field").forEach((wrap) => {
+        const control = wrap.querySelector(".control");
+        const hint = wrap.querySelector(".field-hint");
+        if (!control || !hint || !control.id) return;
+        if (!hint.id) hint.id = `${control.id}Hint`;
+        control.setAttribute("aria-describedby", hint.id);
+      });
     }
 
     function validatePhone() {
@@ -1693,7 +1775,7 @@
         setHint("telHint", "電話番号は0から始まる10桁または11桁で入力してください。", true);
         return false;
       }
-      setHint("telHint", "0から始まる番号を、ハイフンあり・なしどちらでも入力できます。");
+      setHint("telHint", "ハイフンあり・なしどちらでも可");
       return true;
     }
 
@@ -1741,7 +1823,7 @@
         setHint("birthdayHint", "正しい生年月日を入力してください。", true);
         return false;
       }
-      setHint("birthdayHint", "西暦で選択してください。");
+      setHint("birthdayHint", "西暦で選択");
       return true;
     }
 
@@ -1754,7 +1836,7 @@
         setHint("zipHint", "郵便番号は7桁で入力してください。", true);
         return false;
       }
-      setHint("zipHint", "7桁入力すると住所が自動入力されます。");
+      setHint("zipHint", "7桁で住所を自動入力");
       return true;
     }
 
@@ -1767,7 +1849,7 @@
         setHint("bankNumHint", "口座番号は6〜8桁の数字で入力してください。", true);
         return false;
       }
-      setHint("bankNumHint", "数字のみでご入力ください。");
+      setHint("bankNumHint", "数字のみ");
       return true;
     }
 
@@ -1784,8 +1866,8 @@
       setHint(
         hintId,
         fieldId === "bankHolder"
-          ? "申込者ご本人名義を全角カタカナでご入力ください。"
-          : "全角カタカナでご入力ください。"
+          ? "ご本人名義・全角カタカナ"
+          : "全角カタカナ"
       );
       return true;
     }
